@@ -1,231 +1,147 @@
 # 🍷 Classificação da Qualidade de Vinhos com Machine Learning
 
-> **Tech Challenge — FIAP | Pós-Tech em Data Analytics**  
-> Projeto de classificação binária utilizando dados físico-químicos de vinhos para prever se um vinho é de **alta qualidade** ou **baixa/média qualidade**.
+> **Problema:** a qualidade de um vinho é definida por avaliação sensorial de especialistas — um processo subjetivo, demorado e difícil de escalar.
+> **O que fiz:** pipeline completo em Python (EDA, tratamento de outliers, pré-processamento sem *data leakage*, validação cruzada) comparando 3 modelos de classificação com foco em F1 e Recall, por causa do desbalanceamento das classes.
+> **Resultado:** o **Random Forest** foi o modelo escolhido, com **F1 de 0,68**, **precision de 0,74** e **ROC-AUC de 0,91** na classe de alta qualidade. **Teor alcoólico, ácido cítrico e sulfatos** foram as variáveis que mais pesaram na previsão.
+
+**Tech Challenge — Fase 2 · Pós-Tech em Data Analytics (FIAP)** · Python · scikit-learn · pandas
 
 ---
 
 ## 📋 Sumário
 
 - [Contexto](#-contexto)
-- [Objetivo](#-objetivo)
 - [Dataset](#-dataset)
-- [Estrutura do Projeto](#-estrutura-do-projeto)
 - [Metodologia](#-metodologia)
-- [Modelos Treinados](#-modelos-treinados)
-- [Métricas de Avaliação](#-métricas-de-avaliação)
-- [Como Executar](#-como-executar)
-- [Resultados Esperados](#-resultados-esperados)
-- [Tecnologias Utilizadas](#-tecnologias-utilizadas)
+- [Resultados](#-resultados)
+- [Leitura para o negócio](#-leitura-para-o-negócio)
+- [Próximos passos e limitações](#-próximos-passos-e-limitações)
+- [Estrutura do projeto](#-estrutura-do-projeto)
+- [Como executar](#️-como-executar)
+- [Autoria](#-autoria)
 
 ---
 
 ## 🎯 Contexto
 
-A indústria vitivinícola tradicionalmente utiliza avaliações sensoriais realizadas por especialistas para classificar a qualidade de vinhos. Esse processo, embora importante, é subjetivo, demorado e fortemente dependente da experiência individual dos avaliadores.
-Este projeto propõe uma abordagem baseada em dados: utilizar características físico-químicas mensuráveis dos vinhos como entrada para modelos de Machine Learning capazes de classificar automaticamente a qualidade.
-
----
-
-## 🎯 Objetivo
-
-Desenvolver e comparar modelos de classificação binária que, a partir de variáveis físico-químicas, prevejam se um vinho possui:
-
-- **Alta qualidade** → nota original `quality >= 7` → classe `1`  
-- **Baixa ou média qualidade** → nota original `quality < 7` → classe `0`
+A indústria vitivinícola classifica vinhos com base em avaliações sensoriais. Este projeto testa se características físico-químicas mensuráveis bastam para prever automaticamente se um vinho é de **alta qualidade** (`quality >= 7` → classe `1`) ou de **baixa/média qualidade** (`quality < 7` → classe `0`), apoiando a triagem de lotes e a tomada de decisão na produção.
 
 ---
 
 ## 📦 Dataset
 
-**Arquivo:** `WineQT.csv`
-
-A base contém amostras de vinho tinto com as seguintes variáveis:
-
-| Variável | Descrição |
-|---|---|
-| `fixed acidity` | Acidez fixa |
-| `volatile acidity` | Acidez volátil |
-| `citric acid` | Ácido cítrico |
-| `residual sugar` | Açúcar residual |
-| `chlorides` | Cloretos |
-| `free sulfur dioxide` | Dióxido de enxofre livre |
-| `total sulfur dioxide` | Dióxido de enxofre total |
-| `density` | Densidade |
-| `pH` | pH |
-| `sulphates` | Sulfatos |
-| `alcohol` | Teor alcoólico |
-| `quality` | Nota de qualidade atribuída por especialistas (variável original) |
-| `high_quality` | **Variável alvo criada:** `1` = alta qualidade, `0` = baixa/média |
-
-> A coluna `Id` é removida antes da modelagem por ser apenas um identificador da amostra.
-
----
-
-## 📁 Estrutura do Projeto
-
-```
-wine-quality-ml/
-│
-├── data/
-│   └── WineQT.csv                  # Base de dados original
-│
-├── models/                         # Modelos treinados salvos (.pkl)
-│   ├── regressão_logística.pkl
-│   ├── random_forest.pkl
-│   └── gradient_boosting.pkl
-│
-├── notebooks/
-│   └── wine_quality_classification.ipynb  # Notebook principal com análises e resultados
-│
-├── src/                            # Scripts auxiliares (pacote Python)
-│   ├── __init__.py                 # Expõe o pacote e todos os símbolos públicos
-│   ├── data_loader.py              # Carregamento, validação e pré-processamento
-│   ├── eda.py                      # Análise exploratória e visualizações
-│   ├── train.py                    # Treinamento, validação cruzada e persistência
-│   ├── evaluate.py                 # Métricas, matrizes, curvas ROC e importância
-│   └── pipeline.py                 # Orquestrador do fluxo completo (CLI)
-│
-├── requirements.txt                # Dependências do projeto
-└── README.md
-```
+- **Arquivo:** `data/WineQT.csv` — versão do Kaggle da base *Wine Quality* (vinho tinto) da UCI
+- **Tamanho:** 1.143 amostras e 11 variáveis físico-químicas (acidez, açúcar residual, cloretos, dióxido de enxofre, densidade, pH, sulfatos e teor alcoólico)
+- **Desbalanceamento:** apenas **13,9%** das amostras (159) são de alta qualidade — por isso a acurácia isolada não serve como métrica principal
+- A coluna `Id` é removida antes da modelagem
 
 ---
 
 ## 🔬 Metodologia
 
-O projeto seguiu as etapas clássicas de um pipeline de Machine Learning:
-
-### 1. Carregamento e inspeção dos dados
-Importação do `WineQT.csv` com verificação de shape, tipos de dados, valores nulos e estatísticas descritivas.
-
-### 2. Criação da variável alvo binária
-A nota original `quality` foi transformada em uma variável binária `high_quality`, simplificando o problema para uma classificação de duas classes.
-
-### 3. Análise exploratória de dados (EDA)
-- Distribuição da nota original de qualidade e das classes binárias
-- Histogramas das variáveis físico-químicas
-- Boxplots por classe de qualidade para identificar variáveis discriminantes
-- Matriz de correlação e correlação das features com a variável alvo
-
-### 4. Análise de outliers
-Identificação de valores extremos pelo método IQR (Intervalo Interquartil). Os outliers foram mantidos na base por representarem variações legítimas do processo produtivo.
-
-### 5. Separação treino/teste
-Divisão 80/20 com estratificação pela variável alvo, garantindo que a proporção entre classes seja preservada em ambos os conjuntos.
-
-### 6. Pré-processamento
-Padronização via `StandardScaler` aplicada dentro de um `Pipeline` do scikit-learn para evitar vazamento de dados (*data leakage*).
-
-### 7. Treinamento dos modelos
-Três algoritmos foram treinados e comparados (detalhes abaixo).
-
-### 8. Avaliação
-Comparação com múltiplas métricas, análise de matrizes de confusão, curvas ROC e importância de variáveis.
+1. **Inspeção dos dados:** tipos, valores nulos e estatísticas descritivas
+2. **Variável alvo binária:** `high_quality` criada a partir da nota `quality`
+3. **Análise exploratória:** distribuições, boxplots por classe e matriz de correlação
+4. **Outliers:** identificados pelo método IQR e **mantidos**, por representarem variações reais do processo produtivo
+5. **Treino/teste:** divisão 80/20 estratificada (229 amostras de teste, 32 de alta qualidade)
+6. **Pré-processamento:** `StandardScaler` dentro de um `Pipeline` do scikit-learn, evitando vazamento de dados
+7. **Modelagem:** Regressão Logística (baseline, `class_weight="balanced"`), Random Forest (300 árvores, balanceado) e Gradient Boosting (200 estimadores, `learning_rate=0.05`), com **validação cruzada de 5 folds** pelo F1
+8. **Avaliação:** métricas no conjunto de teste, matrizes de confusão, curvas ROC e importância das variáveis
 
 ---
 
-## 🤖 Modelos Treinados
+## 📊 Resultados
 
-### Regressão Logística
-Modelo base, simples e interpretável. Aplicado com `StandardScaler` via Pipeline e balanceamento de classes (`class_weight="balanced"`).
+Métricas no conjunto de teste, para a classe de **alta qualidade**:
 
-### Random Forest
-Ensemble baseado em árvores de decisão. Captura relações não lineares entre as variáveis e é menos sensível a outliers. Configurado com 300 estimadores e balanceamento de classes.
+| Modelo | Acurácia | Precision | Recall | F1-score | ROC-AUC |
+|---|---|---|---|---|---|
+| Regressão Logística | 0,799 | 0,379 | **0,688** | 0,489 | 0,850 |
+| **Random Forest** ✅ | **0,917** | **0,741** | 0,625 | **0,678** | **0,908** |
+| Gradient Boosting | 0,900 | 0,680 | 0,531 | 0,596 | 0,872 |
 
-### Gradient Boosting
-Aprendizado sequencial e robusto. Treinado com 200 estimadores e taxa de aprendizado de 0.05 para reduzir overfitting.
+![Comparação de métricas entre os modelos](results/results/comparacao_metricas_modelos.png)
 
----
+**Por que o Random Forest?** A Regressão Logística encontra mais vinhos de alta qualidade (maior recall), mas erra em 6 de cada 10 vinhos que aponta como "alta qualidade" — o que tira a confiança na recomendação. O Random Forest teve o melhor equilíbrio: maior F1, maior precision e maior ROC-AUC.
 
-## 📊 Métricas de Avaliação
+### Variáveis mais importantes (Random Forest)
 
-Como a base possui **desbalanceamento de classes** (a maioria dos vinhos é de baixa/média qualidade), a acurácia isolada pode ser enganosa. Por isso, foram utilizadas as seguintes métricas:
+| # | Variável | Importância |
+|---|---|---|
+| 1 | Teor alcoólico (`alcohol`) | 22,3% |
+| 2 | Ácido cítrico (`citric acid`) | 14,7% |
+| 3 | Sulfatos (`sulphates`) | 14,3% |
+| 4 | Acidez volátil (`volatile acidity`) | 11,3% |
 
-| Métrica | Descrição |
-|---|---|
-| **Acurácia** | Percentual geral de acertos |
-| **Precision** | Entre os vinhos previstos como alta qualidade, quantos realmente eram |
-| **Recall** | Entre os vinhos de alta qualidade, quantos o modelo identificou corretamente |
-| **F1-score** | Média harmônica entre Precision e Recall |
-| **ROC-AUC** | Capacidade do modelo de separar as duas classes |
-
-> O **F1-score** e o **Recall da classe positiva** são as métricas prioritárias, pois identificar corretamente os vinhos de alta qualidade é o objetivo principal do problema.
+![Importância das variáveis no Random Forest](results/results/importancia_variaveis_random_forest.png)
 
 ---
 
-## ▶️ Como Executar
+## 💡 Leitura para o negócio
 
-### Pré-requisitos
+- Com o Random Forest, **3 de cada 4 vinhos** apontados como alta qualidade realmente são — o modelo serve como **triagem** antes da avaliação sensorial, sem substituí-la.
+- Quatro variáveis explicam cerca de **60%** da decisão do modelo: teor alcoólico, ácido cítrico, sulfatos e acidez volátil. São pontos de controle a monitorar no processo produtivo.
+- O modelo ainda deixa passar parte dos vinhos de alta qualidade (recall de 0,63), por isso ele apoia — e não substitui — a decisão do especialista.
+
+📄 O relatório executivo completo está em [`relatorio executivo/`](relatorio%20executivo/).
+
+---
+
+## 🔭 Próximos passos e limitações
+
+- **Ajustar o limiar de decisão** do Random Forest para aumentar o recall, se o objetivo for não perder vinhos de alta qualidade
+- **Otimizar hiperparâmetros** (GridSearchCV ou RandomizedSearchCV)
+- **Testar a base de vinhos brancos** e verificar se os mesmos fatores se mantêm
+- **Limitação:** a base é pequena (1.143 amostras, 32 de alta qualidade no teste), então as métricas podem variar com outra divisão de treino e teste
+
+---
+
+## 📁 Estrutura do projeto
+
+```
+Wine-quality-classification-desafio/
+├── data/
+│   └── WineQT.csv                 # Base de dados original
+├── notebooks/
+│   └── Tech_Challenge_Vinho.ipynb # Notebook com análises e resultados
+├── relatorio executivo/           # Relatório executivo em PDF
+├── results/results/               # Gráficos e tabelas gerados pelo pipeline
+├── src/
+│   ├── data_loader.py             # Carregamento, validação e pré-processamento
+│   ├── eda.py                     # Análise exploratória e visualizações
+│   ├── train.py                   # Treino, validação cruzada e persistência
+│   ├── evaluate.py                # Métricas, matrizes, curvas ROC e importância
+│   └── pipeline.py                # Orquestrador do fluxo completo (CLI)
+├── requirements.txt
+└── README.md
+```
+
+> Os modelos treinados (`.pkl`) são gerados na pasta `models/` ao executar o pipeline e não são versionados no repositório.
+
+---
+
+## ▶️ Como executar
 
 ```bash
 pip install -r requirements.txt
-```
 
-### Opção 1 — Notebook (Google Colab / Jupyter)
-
-Abra o arquivo `notebooks/wine_quality_classification.ipynb` e execute as células em sequência.
-
-### Opção 2 — Pipeline via linha de comando
-
-```bash
-# Executar o pipeline completo (com EDA)
+# Pipeline completo (com EDA)
 python src/pipeline.py --data_path data/WineQT.csv
 
-# Executar sem os gráficos exploratórios
-python src/pipeline.py --data_path data/WineQT.csv --skip_eda
-
-# Executar sem salvar os modelos em disco
-python src/pipeline.py --data_path data/WineQT.csv --no_save
+# Sem os gráficos exploratórios / sem salvar os modelos
+python src/pipeline.py --data_path data/WineQT.csv --skip_eda --no_save
 ```
 
-### Opção 3 — Importar módulos individualmente
+Ou abra `notebooks/Tech_Challenge_Vinho.ipynb` no Jupyter ou no Google Colab e execute as células em sequência.
 
-```python
-import sys
-sys.path.append("src")
-
-from data_loader import load_data, create_binary_target, split_features_target
-from train import build_models, train_models, split_data
-from evaluate import evaluate_all_models, plot_roc_curves, plot_feature_importance
-
-# Carregar e preparar os dados
-df = load_data("data/WineQT.csv")
-df = create_binary_target(df)
-X, y = split_features_target(df)
-X_train, X_test, y_train, y_test = split_data(X, y)
-
-# Treinar e avaliar
-models = build_models()
-trained = train_models(models, X_train, y_train)
-results = evaluate_all_models(trained, X_test, y_test)
-print(results)
-```
+**Tecnologias:** Python · pandas 2.2 · NumPy 1.26 · scikit-learn 1.5 · Matplotlib 3.9 · Seaborn 0.13
 
 ---
 
-## 📈 Resultados Esperados
+## 👤 Autoria
 
-Os três modelos são comparados em uma tabela consolidada de métricas. De forma geral, espera-se que:
+**Ana Paula Machado Condessa** — Analista de Dados em formação (Pós-Tech em Data Analytics, FIAP)
+[LinkedIn](https://www.linkedin.com/in/anapaulacondessa/) · [GitHub](https://github.com/apcondessa)
 
-- **Gradient Boosting** e **Random Forest** superem a Regressão Logística em F1-score e ROC-AUC
-- As variáveis mais relevantes para a previsão sejam **teor alcoólico**, **acidez volátil** e **sulfatos**
-- O modelo escolhido apresente bom equilíbrio entre Precision e Recall na classe de alta qualidade
-
----
-
-## 🛠️ Tecnologias Utilizadas
-
-| Biblioteca | Versão | Uso |
-|---|---|---|
-| `pandas` | 2.2.2 | Manipulação de dados |
-| `numpy` | 1.26.4 | Operações numéricas |
-| `matplotlib` | 3.9.2 | Visualizações gráficas |
-| `seaborn` | 0.13.2 | Gráficos estatísticos |
-| `scikit-learn` | 1.5.2 | Modelos, métricas e pré-processamento |
-
----
-
-## 👤 Autor
-
-Desenvolvido como entrega do **Tech Challenge — Desafio 2** da Pós-Tech em Data Analytics da **FIAP**.
+Projeto desenvolvido em grupo (Grupo 50) no Tech Challenge da FIAP, com Jhennifer Freitas, Lucas Cruz, Pedro Alves e João Vicente da Silveira.
+**Minha participação:** (todo pipeline em Python, modelagem, avaliação dos modelos, relatórios e análises, bem como checagem e postagem no github)
