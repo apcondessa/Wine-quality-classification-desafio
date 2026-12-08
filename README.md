@@ -1,7 +1,9 @@
 # 🍷 Classificação da Qualidade de Vinhos com Machine Learning
 
 > **Problema:** a qualidade de um vinho é definida por avaliação sensorial de especialistas — um processo subjetivo, demorado e difícil de escalar.
+>
 > **O que fiz:** pipeline completo em Python (EDA, tratamento de outliers, pré-processamento sem *data leakage*, validação cruzada) comparando 3 modelos de classificação com foco em F1 e Recall, por causa do desbalanceamento das classes.
+>
 > **Resultado:** o **Random Forest** foi o modelo escolhido, com **F1 de 0,68**, **precision de 0,74** e **ROC-AUC de 0,91** na classe de alta qualidade. **Teor alcoólico, ácido cítrico e sulfatos** foram as variáveis que mais pesaram na previsão.
 
 **Tech Challenge — Fase 2 · Pós-Tech em Data Analytics (FIAP)** · Python · scikit-learn · pandas
@@ -17,7 +19,7 @@
 - [Leitura para o negócio](#-leitura-para-o-negócio)
 - [Próximos passos e limitações](#-próximos-passos-e-limitações)
 - [Estrutura do projeto](#-estrutura-do-projeto)
-- [Como executar](#️-como-executar)
+- [Como executar](#-como-executar)
 - [Autoria](#-autoria)
 
 ---
@@ -120,7 +122,7 @@ Wine-quality-classification-desafio/
 
 ---
 
-## ▶️ Como executar
+## 🚀 Como executar
 
 ```bash
 pip install -r requirements.txt
@@ -140,8 +142,9 @@ Ou abra `notebooks/Tech_Challenge_Vinho.ipynb` no Jupyter ou no Google Colab e e
 
 ## 👤 Autoria
 
-**Ana Paula Machado Condessa** — Analista de Dados em formação (Pós-Tech em Data Analytics, FIAP)
+**Ana Paula Machado Condessa** — Analista de Dados em formação (Pós-Tech em Data Analytics, FIAP)  
 [LinkedIn](https://www.linkedin.com/in/anapaulacondessa/) · [GitHub](https://github.com/apcondessa)
 
-Projeto desenvolvido em grupo (Grupo 50) no Tech Challenge da FIAP, com Jhennifer Freitas, Lucas Cruz, Pedro Alves e João Vicente da Silveira.
-**Minha participação:** (todo pipeline em Python, modelagem, avaliação dos modelos, relatórios e análises, bem como checagem e postagem no github)
+Projeto desenvolvido em grupo (Grupo 50) no Tech Challenge da FIAP, com Pedro Alves, Lucas Cruz, João Vicente da Silveira e Jhennifer Freitas.
+
+**Minha participação:** todo o pipeline em Python, a modelagem e a avaliação dos modelos, os relatórios e as análises, além da revisão e publicação no GitHub.
